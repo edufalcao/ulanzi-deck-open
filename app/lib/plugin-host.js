@@ -93,6 +93,8 @@ class PluginHost extends EventEmitter {
     this.restarting = new Set();
     this.idleTimers = new Map(); // uuid -> timer for a plugin no key uses any more
     this.idleStopMs = 30_000;
+    this.heartbeatMs = 60_000;
+    this._heartbeatTimer = null;
 
     this.wss = null;
     this.stopping = false;
@@ -239,7 +241,15 @@ class PluginHost extends EventEmitter {
           this._portReady = true;
           this._portFailed = false;
           console.log(`[${this.label}] listening on ${port}`);
-          wss.on('connection', (ws) => this._onConnection(ws));
+          wss.on('connection', (ws) => {
+            ws.on('pong', () => {
+              ws.missedPings = 0;
+              ws.answersPings = true;
+            });
+            this._onConnection(ws);
+          });
+          this._heartbeatTimer = setInterval(() => this._heartbeat(), this.heartbeatMs);
+          this._heartbeatTimer.unref?.();
           resolve(port);
         });
         wss.once('error', (err) => {
@@ -257,6 +267,26 @@ class PluginHost extends EventEmitter {
       };
       tryPort(this.port, 20);
     });
+  }
+
+  /**
+   * Restart a plugin whose socket stopped answering pings. A WebSocket client
+   * answers a ping by itself while it reads its socket; macOS Controls once
+   * stopped reading after days idle and left its keys frozen until a restart.
+   * Two unanswered pings, so one late pong after sleep does not count. A client
+   * that never answered one is left alone instead of restarted every cycle.
+   */
+  _heartbeat() {
+    for (const [uuid, ws] of this.sockets) {
+      if (ws.readyState !== 1) continue;
+      if (ws.answersPings && ws.missedPings >= 2) {
+        this._log(`heartbeat ${uuid} stopped answering pings; restarting`);
+        this.restart(uuid);
+        continue;
+      }
+      ws.missedPings = (ws.missedPings || 0) + 1;
+      try { ws.ping(); } catch { /* ignore */ }
+    }
   }
 
   _send(pluginUuid, message) {
@@ -688,6 +718,7 @@ class PluginHost extends EventEmitter {
     this.retired.clear();
     this.starting.clear();
     this.inspectors.clear();
+    clearInterval(this._heartbeatTimer);
     if (this.wss) {
       this.wss.close();
       this.wss = null;
