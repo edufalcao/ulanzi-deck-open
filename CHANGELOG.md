@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.16.15 — 2026-11-28
+
+### Fixed
+- **A plugin that stops reading its socket is restarted.** After days idle, macOS Controls kept its process and connection open but stopped reading messages, so the page 3 monitor keys froze until the app was restarted. The app now pings each plugin every 60 s and restarts one that misses two pings, the same way Reload does, so frozen keys recover within about 3 minutes. A plugin that never answered a ping is not restarted.
+
+### Tests
+- 355 → **356** passing, plus two opt-in Electron smoke tests that are skipped without a GUI session.
+
 ## 0.16.14 — 2026-11-08
 
 ### Changed
