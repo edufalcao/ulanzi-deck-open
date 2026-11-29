@@ -1,6 +1,6 @@
 # Project status, open items and handoff
 
-Last updated: 2026-11-07 (after v0.16.14).
+Last updated: 2026-11-28 (after v0.16.15).
 
 This is the live status of the app. [`ROADMAP.md`](ROADMAP.md) holds the plan and
 shipped history; [`../CHANGELOG.md`](../CHANGELOG.md) holds user-facing notes; this
@@ -10,15 +10,19 @@ file holds what is still open, what is verified, and what the next agent should 
 
 | Item | Value |
 |---|---|
-| Release | **v0.16.14** — https://github.com/edufalcao/ulanzi-deck-open/releases/tag/v0.16.14 |
-| `main` | `bda2550` ("Prepare 0.16.14"), tag `v0.16.14` |
-| Installed app | `~/Applications/Ulanzi Deck Open.app` — 0.16.14 (local build of the release), ad-hoc signed |
-| Tests | **357 total, 355 pass, 2 skipped**; eslint and `tsc --noEmit` clean |
-| Deck | Ulanzi D200, firmware 2.0.3, macOS 27.2 (26B123) |
-| Release assets | `Ulanzi-Deck-Open-0.16.14.dmg` (248646069 bytes) + `SHA256SUMS.txt`, checksum verified |
+| Release | **v0.16.15** — https://github.com/edufalcao/ulanzi-deck-open/releases/tag/v0.16.15 |
+| `main` | `2bc7da3` ("Prepare 0.16.15"), tag `v0.16.15` |
+| Installed app | `~/Applications/Ulanzi Deck Open.app` — 0.16.15 (local build of the release), ad-hoc signed |
+| Tests | **358 total, 356 pass, 2 skipped**; eslint and `tsc --noEmit` clean |
+| Deck | Ulanzi D200, firmware 2.0.3, macOS 27.2.1 (26B131) |
+| Release assets | `Ulanzi-Deck-Open-0.16.15.dmg` (248646426 bytes) + `SHA256SUMS.txt`, checksum verified |
 
-### What 0.16.3–0.16.14 changed
+### What 0.16.3–0.16.15 changed
 
+- **0.16.15** — the plugin hosts ping each plugin every 60 s and restart one that
+  misses two pings (`_heartbeat` in `lib/plugin-host.js`). A plugin that never
+  answered a ping is left alone. Live check pending: wait for macOS Controls to go
+  silent again and confirm the `heartbeat ... restarting` line in `streamdeck.log`.
 - **0.16.14** — a tile owns its title (no hidden fallback to the caption; the
   Caption controls are hidden on tiles; saved tiles adopt the caption on load),
   and Reset colours clears the accent bar and glyph colour together.
@@ -170,6 +174,12 @@ paths, and a clean-machine DMG install.
   process and WindowServer ports flat (12,441–12,453). Not yet re-measured over
   a long idle period or a call. The `callPoll`/`idlePoll` workaround is no
   longer needed.
+- **macOS Controls** (`com.t01ik.macoscontrols`, Anatoliy Shulika): after about
+  4.5 days with no messages (2026-11-24 to 2026-11-28) it stopped reading its
+  socket. The process and connection stayed up, 6,260 bytes sat unread in its
+  receive queue and the page 3 monitor keys froze. Killing the process let the app
+  respawn it and the keys recovered. Healthy, it answers WebSocket pings, so the
+  0.16.15 heartbeat covers it. Not reported upstream.
 - **Amphetamine:** a built-in native action was considered and **dropped**; the
   noisy plugin is not in current use. Revisit only if it returns.
 
